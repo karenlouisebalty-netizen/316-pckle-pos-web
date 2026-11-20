@@ -10,6 +10,7 @@ import { inventoryRoutes } from './routes/inventory.routes'
 import { reservationRoutes } from './routes/reservations.routes'
 import { openPlayRoutes } from './routes/openplay.routes'
 import { memberRoutes } from './routes/members.routes'
+import { playerRoutes } from './routes/players.routes'
 import { expenseRoutes } from './routes/expenses.routes'
 import { reportRoutes } from './routes/reports.routes'
 import { settingsRoutes } from './routes/settings.routes'
@@ -32,6 +33,7 @@ app.use('/api/inventory', inventoryRoutes)
 app.use('/api/reservations', reservationRoutes)
 app.use('/api/openplay', openPlayRoutes)
 app.use('/api/members', memberRoutes)
+app.use('/api/players', playerRoutes)
 app.use('/api/expenses', expenseRoutes)
 app.use('/api/reports', reportRoutes)
 app.use('/api/settings', settingsRoutes)

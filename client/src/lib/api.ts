@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 import type {
   CheckoutPayload, Transaction, Product, ProductCategory,
-  Reservation, OpenPlayRegistration, Member, MembershipType,
+  Reservation, OpenPlayRegistration, Member, MembershipType, Customer,
   Expense, ExpenseSummary, DailySummary, Session, User,
   InventoryCount, WasteEntry, WasteReason, ReconciliationRow,
   AttendanceLog, AttendanceSummaryRow, ClockType,
@@ -128,6 +128,16 @@ export const api = {
   lookupMember: (query: string) => request<any>('GET', `/members/lookup${qs({ q: query })}`),
   createMember: (data: any)     => request<Member>('POST', '/members', data),
   renewMember:  (id: string, type: MembershipType) => request<Member>('POST', `/members/${id}/renew`, { type }),
+
+  // ── Players (free universal player profiles — separate from paid Members above) ──
+  lookupPlayers:      (query: string) => request<Customer[]>('GET', `/players/lookup${qs({ q: query })}`),
+  getPlayer:          (id: string)    => request<Customer>('GET', `/players/${id}`),
+  createPlayer:       (data: any)     => request<Customer>('POST', '/players', data),
+  updatePlayer:       (id: string, data: any) => request<Customer>('PATCH', `/players/${id}`, data),
+  requestNickname:    (id: string, nickname: string) => request<Customer>('POST', `/players/${id}/nickname`, { nickname }),
+  listPendingNicknames: () => request<Customer[]>('GET', '/players/nicknames/pending'),
+  approveNickname:    (id: string) => request<Customer>('POST', `/players/${id}/nickname/approve`),
+  rejectNickname:     (id: string) => request<Customer>('POST', `/players/${id}/nickname/reject`),
 
   // ── Expenses ──
   listExpenses:    (branchId: string, from: string, to: string) => request<Expense[]>('GET', `/expenses${qs({ branchId, dateFrom: from, dateTo: to })}`),

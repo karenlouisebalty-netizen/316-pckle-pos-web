@@ -41,6 +41,8 @@ export interface User {
   daily_rate: number
 }
 
+export type NicknameStatus = 'none' | 'pending' | 'approved' | 'rejected'
+
 export interface Customer {
   id: string
   branch_id: string
@@ -50,6 +52,18 @@ export interface Customer {
   notes?: string
   total_visits: number
   created_at: string
+  // ── Player Profile fields (Phase 1 of Membership Management) ──────────
+  // Free, universal registration fields every player can have, separate from the paid
+  // Member (monthly/quarterly/annual) concept below, which stays discount-only.
+  nickname?: string
+  nickname_status: NicknameStatus
+  birthday?: string
+  emergency_contact_name?: string
+  emergency_contact_number?: string
+  profile_picture?: string // base64 data URL, same pattern as attendance clock-in photos
+  player_code?: string
+  status: 'active' | 'inactive'
+  date_registered?: string
 }
 
 export interface Member {
@@ -95,6 +109,11 @@ export interface TransactionItem {
   /** One name per unit of quantity, for Open Play / Court Rental lines. Stored as JSON in
    *  the DB; the server parses it back into a plain string array before sending it out. */
   customer_names?: string[]
+  /** One refresher flavor per unit of quantity, for an Open Play line whose product name
+   *  flags it as including the "Free Refreshers" promo (name contains "refresher", case-
+   *  insensitive — see isRefresherItem in shared/utils.ts). Stored as JSON in the DB, same
+   *  pattern as customer_names; null/absent for every other line. */
+  refresher_flavors?: string[]
 }
 
 export interface Payment {
@@ -160,6 +179,9 @@ export interface OpenPlayRegistration {
   play_date: string
   check_in_at: string
   checked_out_at?: string
+  // Optional link to a registered Player Profile (customers.id) — nullable so walk-ins
+  // without a profile keep working exactly as before.
+  customer_id?: string
 }
 
 export interface Reservation {
@@ -227,6 +249,11 @@ export interface CartItem {
    *  (2x Open Play → 2 names) so there's a record of who played/booked even for a quick sale
    *  rung up straight from the product grid. Omitted/ignored for every other category. */
   customer_names?: string[]
+  /** One refresher flavor per unit of quantity, required at checkout when the item is
+   *  flagged by isRefresherItem() (an Open Play product whose name contains "refresher") —
+   *  prints on the claim stub alongside the matching customer_names entry for that unit.
+   *  Omitted/ignored for every other item. */
+  refresher_flavors?: string[]
 }
 
 export interface CartDiscount {

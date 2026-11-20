@@ -15,6 +15,7 @@ const DAILY_SALES = { to: '/daily-sales', icon: 'ti-cash', label: 'Daily Sales' 
 
 const NAV2 = [
   { to: '/members',     icon: 'ti-id-badge',       label: 'Members'      },
+  { to: '/players',     icon: 'ti-users',          label: 'Players'      },
   { to: '/inventory',   icon: 'ti-package',        label: 'Inventory'    },
   { to: '/expenses',    icon: 'ti-receipt-2',      label: 'Expenses'     },
 ]

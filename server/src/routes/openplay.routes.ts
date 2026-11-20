@@ -14,11 +14,11 @@ openPlayRoutes.post('/register', requireAuth, (req, res) => {
   const now = nowISO()
   db.prepare(`
     INSERT INTO open_play_registrations
-      (id, branch_id, transaction_id, player_name, contact_number, skill_level, court_assigned, play_date, check_in_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, branch_id, transaction_id, player_name, contact_number, skill_level, court_assigned, play_date, check_in_at, customer_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(id, data.branch_id, data.transaction_id ?? null, data.player_name,
          data.contact_number ?? null, data.skill_level, data.court_assigned ?? null,
-         data.play_date ?? todayString(), now)
+         data.play_date ?? todayString(), now, (data as any).customer_id ?? null)
 
   res.json(db.prepare('SELECT * FROM open_play_registrations WHERE id=?').get(id))
 })

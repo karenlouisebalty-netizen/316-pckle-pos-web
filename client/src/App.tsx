@@ -14,6 +14,7 @@ import { useSessionStore } from './stores/sessionStore'
 import { InventoryScreen } from './screens/InventoryScreen'
 import { ExpensesScreen } from './screens/ExpensesScreen'
 import { MembersScreen } from './screens/MembersScreen'
+import { PlayersScreen } from './screens/PlayersScreen'
 import { AttendanceScreen } from './screens/AttendanceScreen'
 import { PublicAvailabilityScreen } from './screens/PublicAvailabilityScreen'
 import { DailySalesScreen } from './screens/DailySalesScreen'
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/reservations" element={<ReservationsScreen />} />
         <Route path="/daily-sales" element={<DailySalesScreen />} />
         <Route path="/members"             element={<MembersScreen />} />
+        <Route path="/players"             element={<PlayersScreen />} />
         <Route path="/inventory"           element={<InventoryScreen />} />
         <Route path="/expenses"           element={<ExpensesScreen />} />
         <Route path="/reports"      element={<ManagerOnly><ReportsScreen /></ManagerOnly>} />
