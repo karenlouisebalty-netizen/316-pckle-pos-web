@@ -41,7 +41,7 @@ memberRoutes.get('/lookup', requireAuth, (req, res) => {
   const query = String(req.query.q || '')
   if (!query.trim()) {
     return res.json(db.prepare(`
-      SELECT m.*, c.full_name, c.contact_number
+      SELECT m.*, c.full_name, c.contact_number, c.profile_picture
       FROM members m
       JOIN customers c ON c.id = m.customer_id
       ORDER BY m.created_at DESC
@@ -49,7 +49,7 @@ memberRoutes.get('/lookup', requireAuth, (req, res) => {
   }
   const like = `%${query}%`
   res.json(db.prepare(`
-    SELECT m.*, c.full_name, c.contact_number
+    SELECT m.*, c.full_name, c.contact_number, c.profile_picture
     FROM members m
     JOIN customers c ON c.id = m.customer_id
     WHERE (m.member_code LIKE ? OR c.full_name LIKE ? OR c.contact_number LIKE ?)
@@ -67,6 +67,7 @@ memberRoutes.post('/', requireAuth, (req, res) => {
   // request-and-approve flow, and shows on Open Play once an owner/manager approves it,
   // same as a nickname set from the Players screen.
   const nickname = data.nickname ? String(data.nickname).trim() : null
+  const profilePicture = data.profile_picture ? String(data.profile_picture) : null
   let customerId = data.customer_id
   if (nickname && nicknameTaken(db, nickname, customerId || '')) {
     return res.status(400).json({ error: `The nickname "${nickname}" is already taken.` })
@@ -77,13 +78,21 @@ memberRoutes.post('/', requireAuth, (req, res) => {
     db.prepare(`
       INSERT INTO customers
         (id, branch_id, full_name, contact_number, created_at, updated_at,
-         nickname, nickname_status, player_code, status, date_registered)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+         nickname, nickname_status, player_code, status, date_registered, profile_picture)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
     `).run(customerId, branch?.id, data.full_name, data.contact_number || null, now, now,
-           nickname, nickname ? 'pending' : 'none', generatePlayerCode(db, branch?.id), now)
-  } else if (nickname) {
-    db.prepare(`UPDATE customers SET nickname = ?, nickname_status = 'pending', updated_at = ? WHERE id = ?`)
-      .run(nickname, now, customerId)
+           nickname, nickname ? 'pending' : 'none', generatePlayerCode(db, branch?.id), now, profilePicture)
+  } else {
+    // A nickname and/or a new photo may be submitted even for an existing customer found
+    // via search (e.g. they didn't have one yet). Each updates independently of the other.
+    if (nickname) {
+      db.prepare(`UPDATE customers SET nickname = ?, nickname_status = 'pending', updated_at = ? WHERE id = ?`)
+        .run(nickname, now, customerId)
+    }
+    if (profilePicture) {
+      db.prepare(`UPDATE customers SET profile_picture = ?, updated_at = ? WHERE id = ?`)
+        .run(profilePicture, now, customerId)
+    }
   }
   const id = uuid()
   const startDate = new Date()
@@ -94,7 +103,7 @@ memberRoutes.post('/', requireAuth, (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
   `).run(id, customerId, memberCode, data.membership_type, format(startDate, 'yyyy-MM-dd'), expiryDate, data.discount_pct || 0, now)
 
-  res.json(db.prepare('SELECT m.*, c.full_name, c.contact_number FROM members m JOIN customers c ON c.id = m.customer_id WHERE m.id=?').get(id))
+  res.json(db.prepare('SELECT m.*, c.full_name, c.contact_number, c.profile_picture FROM members m JOIN customers c ON c.id = m.customer_id WHERE m.id=?').get(id))
 })
 
 memberRoutes.post('/:id/renew', requireAuth, (req, res) => {

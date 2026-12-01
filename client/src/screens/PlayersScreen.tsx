@@ -1,20 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useSessionStore } from '../stores/sessionStore'
+import { PhotoField } from '../components/PhotoField'
 
 function NicknameBadge({ status }: { status: string }) {
   if (status === 'approved') return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Approved</span>
   if (status === 'pending') return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Pending</span>
   if (status === 'rejected') return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Rejected</span>
   return <span className="text-xs text-gray-400">—</span>
-}
-
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
 }
 
 function RegisterPlayerModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
@@ -28,12 +20,6 @@ function RegisterPlayerModal({ onClose, onDone }: { onClose: () => void; onDone:
   const [photo, setPhoto] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-
-  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setPhoto(await fileToDataUrl(file))
-  }
 
   async function handleSave() {
     if (!fullName.trim()) { setError('Full name is required.'); return }
@@ -67,15 +53,7 @@ function RegisterPlayerModal({ onClose, onDone }: { onClose: () => void; onDone:
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <label className="w-14 h-14 rounded-full bg-surface border border-border flex items-center justify-center overflow-hidden cursor-pointer flex-shrink-0">
-              {photo
-                ? <img src={photo} alt="" className="w-full h-full object-cover" />
-                : <i className="ti ti-camera text-gray-400" />}
-              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
-            </label>
-            <div className="text-xs text-gray-500">Tap to add a profile photo (optional)</div>
-          </div>
+          <PhotoField photo={photo} onChange={setPhoto} />
 
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Full name *</label>

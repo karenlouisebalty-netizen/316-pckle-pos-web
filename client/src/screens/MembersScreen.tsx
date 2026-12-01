@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useSessionStore } from '../stores/sessionStore'
+import { PhotoField } from '../components/PhotoField'
 
 const MEMBERSHIP_TYPES = [
   { value: 'monthly', label: 'Monthly', months: 1 },
@@ -29,6 +30,7 @@ function NewMemberModal({ onClose, onDone }) {
   const [newContact, setNewContact] = useState('')
   const [nickname, setNickname] = useState('')
   const [createError, setCreateError] = useState('')
+  const [photo, setPhoto] = useState<string | null>(null)
 
   async function search() {
     if (!query.trim()) return
@@ -48,6 +50,7 @@ function NewMemberModal({ onClose, onDone }) {
         membership_type: type,
         discount_pct: discountPct,
         nickname: nickname.trim() || undefined,
+        profile_picture: photo || undefined,
       })
       onDone()
     } catch (e: any) {
@@ -95,6 +98,7 @@ function NewMemberModal({ onClose, onDone }) {
 
         {step === 'create' && (
           <div className="space-y-3">
+            <PhotoField photo={photo} onChange={setPhoto} />
             {selected ? (
               <div className="flex items-center gap-3 p-3 bg-surface rounded-lg">
                 <div className="w-8 h-8 rounded-full bg-dg text-white flex items-center justify-center text-sm font-medium">
@@ -298,8 +302,15 @@ export function MembersScreen() {
               ) : filtered.map((m: any) => (
                 <tr key={m.id} className="border-b border-border last:border-0 hover:bg-surface/50 transition-colors">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-dg">{m.full_name}</div>
-                    <div className="text-xs text-gray-400">{m.contact_number}</div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-dg text-white flex items-center justify-center text-xs font-medium overflow-hidden flex-shrink-0">
+                        {m.profile_picture ? <img src={m.profile_picture} alt="" className="w-full h-full object-cover" /> : (m.full_name?.[0] || '?')}
+                      </div>
+                      <div>
+                        <div className="font-medium text-dg">{m.full_name}</div>
+                        <div className="text-xs text-gray-400">{m.contact_number}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-gray-600">{m.member_code}</td>
                   <td className="px-4 py-3 capitalize text-xs text-gray-600">{m.membership_type}</td>
