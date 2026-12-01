@@ -279,4 +279,41 @@ export const TransactionService = {
       return { ...row, items, payments, cashier: { id: row.cashier_id, full_name: row.cashier_name ?? 'Staff' } }
     })
   },
+
+  // Finds completed-but-unpaid sales regardless of date, optionally narrowed to whoever's
+  // name matches `query` (matched against debtor_name — the "who owes this" field captured
+  // at checkout). Deliberately not date-scoped like listByDate/getDailySummary: a debt from
+  // last month is exactly as relevant as one from today, so Reports' Outstanding Payments
+  // search needs to look across all time, not just whatever date is currently selected.
+  listOutstanding(branchId: string, query?: string): Transaction[] {
+    const db = getDb()
+    const like = query && query.trim() ? `%${query.trim()}%` : null
+    const rows = (like
+      ? db.prepare(`
+          SELECT t.*, u.full_name as cashier_name, pb.full_name as paid_by_name
+          FROM transactions t
+          LEFT JOIN users u ON u.id = t.cashier_id
+          LEFT JOIN users pb ON pb.id = t.paid_by
+          WHERE t.branch_id = ? AND t.status = 'completed' AND t.payment_status = 'unpaid'
+            AND t.debtor_name LIKE ?
+          ORDER BY t.created_at DESC
+          LIMIT 200
+        `).all(branchId, like)
+      : db.prepare(`
+          SELECT t.*, u.full_name as cashier_name, pb.full_name as paid_by_name
+          FROM transactions t
+          LEFT JOIN users u ON u.id = t.cashier_id
+          LEFT JOIN users pb ON pb.id = t.paid_by
+          WHERE t.branch_id = ? AND t.status = 'completed' AND t.payment_status = 'unpaid'
+          ORDER BY t.created_at DESC
+          LIMIT 200
+        `).all(branchId)
+    ) as (Transaction & { cashier_name?: string })[]
+
+    return rows.map(row => {
+      const items = parseItemNames(db.prepare('SELECT * FROM transaction_items WHERE transaction_id = ?').all(row.id) as Transaction['items'])
+      const payments = db.prepare('SELECT * FROM payments WHERE transaction_id = ?').all(row.id) as Transaction['payments']
+      return { ...row, items, payments, cashier: { id: row.cashier_id, full_name: row.cashier_name ?? 'Staff' } }
+    })
+  },
 }
