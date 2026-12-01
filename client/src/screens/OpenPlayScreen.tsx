@@ -141,14 +141,21 @@ export function OpenPlayScreen(){
   const [tab,setTab]=useState('play')
   const [name,setName]=useState('')
   const [linkedPlayerId,setLinkedPlayerId]=useState(null)
+  // The player's APPROVED nickname, if they have one — null for a pending/rejected/absent
+  // nickname, or no linked player at all. Kept separate from `name` (which stays the real
+  // name in the input box, so staff can visually confirm they picked the right person) —
+  // this is what actually gets checked in under, once Register is tapped.
+  const [linkedPlayerNickname,setLinkedPlayerNickname]=useState(null)
   const [playerMatches,setPlayerMatches]=useState([])
   async function searchPlayers(q){
-    setName(q);setLinkedPlayerId(null)
+    setName(q);setLinkedPlayerId(null);setLinkedPlayerNickname(null)
     if(q.trim().length<2){setPlayerMatches([]);return}
     try{setPlayerMatches(await window.electronAPI.lookupPlayers(q))}catch{setPlayerMatches([])}
   }
   function pickPlayer(pl){
-    setName(pl.full_name);setLinkedPlayerId(pl.id);setPlayerMatches([])
+    setName(pl.full_name);setLinkedPlayerId(pl.id)
+    setLinkedPlayerNickname(pl.nickname_status==='approved'&&pl.nickname?pl.nickname:null)
+    setPlayerMatches([])
   }
   const [skill,setSkill]=useState('beginner')
   const [removing,setRemoving]=useState(null)
@@ -324,8 +331,12 @@ export function OpenPlayScreen(){
   async function register(){
     if(!name.trim()||!session)return
     if(!allowedSkills.includes(skill))return
-    const r=await window.electronAPI.registerOpenPlay({branch_id:session.branch_id,player_name:name.trim(),skill_level:skill,play_date:new Date().toISOString().slice(0,10),court_assigned:undefined,transaction_id:undefined,customer_id:linkedPlayerId||undefined})
-    setPlayers(p=>{const n=[...p,r];localStorage.setItem('op_players',JSON.stringify(n));return n});setName('');setLinkedPlayerId(null);setPlayerMatches([])
+    // Check in under the approved nickname when one's linked, matching the spec's "nicknames
+    // shown publicly instead of real names" — everywhere else on this screen just reads
+    // whatever player_name comes back here, so this one swap is all that's needed.
+    const checkedInName=linkedPlayerNickname||name.trim()
+    const r=await window.electronAPI.registerOpenPlay({branch_id:session.branch_id,player_name:checkedInName,skill_level:skill,play_date:new Date().toISOString().slice(0,10),court_assigned:undefined,transaction_id:undefined,customer_id:linkedPlayerId||undefined})
+    setPlayers(p=>{const n=[...p,r];localStorage.setItem('op_players',JSON.stringify(n));return n});setName('');setLinkedPlayerId(null);setLinkedPlayerNickname(null);setPlayerMatches([])
   }
 
   async function assign(player,court){
@@ -608,7 +619,7 @@ export function OpenPlayScreen(){
               <div className='text-sm font-medium text-dg mb-3'>Register player</div>
               <div className='relative mb-2'>
                 <input value={name} onChange={e=>searchPlayers(e.target.value)} onKeyDown={e=>e.key==='Enter'&&register()} placeholder='Player name (type to find a registered player)' className='w-full px-3 py-2 rounded-lg border border-border text-sm outline-none focus:border-olive'/>
-                {linkedPlayerId&&<div className='text-xs text-olive mt-1 flex items-center gap-1'><i className='ti ti-link text-xs'/>Linked to player profile</div>}
+                {linkedPlayerId&&<div className='text-xs text-olive mt-1 flex items-center gap-1'><i className='ti ti-link text-xs'/>{linkedPlayerNickname?`Will check in as "${linkedPlayerNickname}"`:'Linked to player profile'}</div>}
                 {playerMatches.length>0&&(
                   <div className='absolute z-10 left-0 right-0 mt-1 bg-white border border-border rounded-lg shadow-lg overflow-hidden'>
                     {playerMatches.map(pl=>(

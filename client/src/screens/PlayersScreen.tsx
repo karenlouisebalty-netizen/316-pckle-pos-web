@@ -83,7 +83,7 @@ function RegisterPlayerModal({ onClose, onDone }: { onClose: () => void; onDone:
               className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-olive" />
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1 block">Nickname (optional — needs admin approval before it's shown publicly)</label>
+            <label className="text-xs text-gray-500 mb-1 block">Nickname (optional — once approved, this is what shows on Open Play and other public displays instead of their real name)</label>
             <input value={nickname} onChange={e => setNickname(e.target.value)} placeholder="e.g. Ace"
               className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-olive" />
           </div>
@@ -231,20 +231,21 @@ export function PlayersScreen() {
         </div>
 
         <div className="bg-white rounded-xl border border-border overflow-x-auto">
-          <table className="w-full text-sm min-w-[720px]">
+          <table className="w-full text-sm min-w-[820px]">
             <thead>
               <tr className="border-b border-border bg-surface">
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Player</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Code</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Nickname</th>
+                <th className="text-center px-4 py-3 text-xs font-medium text-gray-500">Open Plays</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Registered</th>
                 <th className="text-center px-4 py-3 text-xs font-medium text-gray-500">Status</th>
               </tr>
             </thead>
             <tbody>
-              {loading ? <tr><td colSpan={5} className="text-center py-12 text-gray-400 text-sm">Loading...</td></tr>
+              {loading ? <tr><td colSpan={6} className="text-center py-12 text-gray-400 text-sm">Loading...</td></tr>
               : filtered.length === 0 ? (
-                <tr><td colSpan={5} className="text-center py-12 text-gray-400 text-sm">
+                <tr><td colSpan={6} className="text-center py-12 text-gray-400 text-sm">
                   {search ? 'No players found' : 'No players registered yet — add your first one!'}
                 </td></tr>
               ) : filtered.map((p: any) => (
@@ -266,6 +267,11 @@ export function PlayersScreen() {
                       <span className="text-xs text-dg">{p.nickname || '—'}</span>
                       <NicknameBadge status={p.nickname_status} />
                     </div>
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-dg">
+                      <i className="ti ti-run text-olive text-sm" />{p.open_play_count ?? 0}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-600">{p.date_registered?.slice(0, 10) || '—'}</td>
                   <td className="px-4 py-3 text-center">

@@ -64,6 +64,10 @@ export interface Customer {
   player_code?: string
   status: 'active' | 'inactive'
   date_registered?: string
+  // Computed, not stored — count of open_play_registrations rows linked to this player via
+  // customer_id. Only counts check-ins where staff actually searched/picked this profile at
+  // registration; a free-text name entry (no link) is never counted, even if it matches.
+  open_play_count?: number
 }
 
 export interface Member {

@@ -27,6 +27,8 @@ function NewMemberModal({ onClose, onDone }) {
   const [loading, setLoading] = useState(false)
   const [newName, setNewName] = useState('')
   const [newContact, setNewContact] = useState('')
+  const [nickname, setNickname] = useState('')
+  const [createError, setCreateError] = useState('')
 
   async function search() {
     if (!query.trim()) return
@@ -36,6 +38,7 @@ function NewMemberModal({ onClose, onDone }) {
 
   async function handleCreate() {
     if (!selected && (!newName.trim())) return
+    setCreateError('')
     setLoading(true)
     try {
       await window.electronAPI.createMember({
@@ -44,8 +47,11 @@ function NewMemberModal({ onClose, onDone }) {
         contact_number: selected?.contact_number || newContact,
         membership_type: type,
         discount_pct: discountPct,
+        nickname: nickname.trim() || undefined,
       })
       onDone()
+    } catch (e: any) {
+      setCreateError(e?.message || 'Could not create member.')
     } finally { setLoading(false) }
   }
 
@@ -114,6 +120,12 @@ function NewMemberModal({ onClose, onDone }) {
                 </div>
               </>
             )}
+            <div>
+              <label className="text-xs text-gray-500 mb-1 block">Nickname (optional — once approved, this is what shows on Open Play and other public displays instead of their real name)</label>
+              <input value={nickname} onChange={e => setNickname(e.target.value)} placeholder="e.g. Ace"
+                className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-olive" />
+            </div>
+            {createError && <div className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{createError}</div>}
             <div>
               <label className="text-xs text-gray-500 mb-1 block">Membership type</label>
               <div className="grid grid-cols-3 gap-2">

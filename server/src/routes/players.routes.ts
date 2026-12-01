@@ -28,11 +28,12 @@ playerRoutes.get('/lookup', requireAuth, (req, res) => {
   const db = getDb()
   const query = String(req.query.q || '')
   if (!query.trim()) {
-    return res.json(db.prepare(`SELECT * FROM customers ORDER BY date_registered DESC, created_at DESC`).all())
+    return res.json(db.prepare(`SELECT customers.*, (SELECT COUNT(*) FROM open_play_registrations o WHERE o.customer_id = customers.id) AS open_play_count FROM customers ORDER BY date_registered DESC, created_at DESC`).all())
   }
   const like = `%${query}%`
   res.json(db.prepare(`
-    SELECT * FROM customers
+    SELECT customers.*, (SELECT COUNT(*) FROM open_play_registrations o WHERE o.customer_id = customers.id) AS open_play_count
+    FROM customers
     WHERE player_code LIKE ? OR full_name LIKE ? OR contact_number LIKE ? OR nickname LIKE ?
     ORDER BY date_registered DESC, created_at DESC
     LIMIT 8
@@ -46,7 +47,7 @@ playerRoutes.get('/nicknames/pending', requireAuth, (req, res) => {
 
 playerRoutes.get('/:id', requireAuth, (req, res) => {
   const db = getDb()
-  const row = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id)
+  const row = db.prepare(`SELECT customers.*, (SELECT COUNT(*) FROM open_play_registrations o WHERE o.customer_id = customers.id) AS open_play_count FROM customers WHERE id = ?`).get(req.params.id)
   if (!row) return res.status(404).json({ error: 'Player not found' })
   res.json(row)
 })

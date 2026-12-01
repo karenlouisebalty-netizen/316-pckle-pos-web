@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { ReportService } from '../services/ReportService'
+import { TransactionService } from '../services/TransactionService'
 import { requireAuth, requireRole } from '../middleware/auth'
 
 export const reportRoutes = Router()
@@ -32,4 +33,12 @@ reportRoutes.post('/starting-cash', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'branchId, date and a non-negative amount are required' })
   }
   res.json(ReportService.setStartingCash(branchId, date, amount, userId))
+})
+
+// Manager/owner only, same reasoning as /daily above — this is a cross-time view of
+// unpaid sales (who owes the business money), not scoped to "today" the way a cashier's
+// Daily Sales screen is.
+reportRoutes.get('/outstanding', requireAuth, requireRole('manager'), (req, res) => {
+  const { branchId, q } = req.query as Record<string, string>
+  res.json(TransactionService.listOutstanding(branchId, q))
 })

@@ -142,6 +142,13 @@ export function ReportsScreen(){
   const [voidStage,setVoidStage]=useState(null) // 'pin' | 'confirm'
   const [ownerToken,setOwnerToken]=useState(null)
   const [markingPaid,setMarkingPaid]=useState(null) // transaction id currently being marked paid
+  // Outstanding Payments search — deliberately NOT scoped to the selected date above; a
+  // debtor from last month is just as relevant as one from today, so this searches across
+  // all unpaid sales by debtor name, independent of the date picker.
+  const [outstandingQuery,setOutstandingQuery]=useState('')
+  const [outstandingResults,setOutstandingResults]=useState([])
+  const [outstandingLoading,setOutstandingLoading]=useState(false)
+  const [markingPaidOutstanding,setMarkingPaidOutstanding]=useState(null)
 
   async function load(d){
     if(!session)return
@@ -161,6 +168,31 @@ export function ReportsScreen(){
     if(!session)return
     window.electronAPI.listUsers(session.branch_id).then(users=>setOwner(users.find(u=>u.role==='owner')||null))
   },[session])
+
+  async function loadOutstanding(q){
+    if(!session)return
+    setOutstandingLoading(true)
+    try{setOutstandingResults(await window.electronAPI.listOutstanding(session.branch_id,q)||[])}
+    finally{setOutstandingLoading(false)}
+  }
+  useEffect(()=>{
+    if(!session)return
+    const t=setTimeout(()=>loadOutstanding(outstandingQuery),300)
+    return ()=>clearTimeout(t)
+  },[session,outstandingQuery])
+
+  async function handleMarkPaidOutstanding(t){
+    setMarkingPaidOutstanding(t.id)
+    try{
+      await window.electronAPI.markTransactionPaid(t.id)
+      await loadOutstanding(outstandingQuery)
+      if(t.created_at && t.created_at.slice(0,10)===date) await load(date)
+    }catch(e){
+      alert(e instanceof Error?e.message:'Failed to mark as paid')
+    }finally{
+      setMarkingPaidOutstanding(null)
+    }
+  }
 
   function openVoid(t){
     setVoidTarget(t)
@@ -305,6 +337,39 @@ export function ReportsScreen(){
                     )}
                   </div>
                 )}
+              </div>
+            ))}
+          </div>
+
+          <div className='bg-white rounded-xl border border-border overflow-hidden'>
+            <div className='px-4 py-3 border-b border-border'>
+              <span className='text-sm font-medium text-dg'>Outstanding Payments</span>
+              <p className='text-xs text-gray-400 mt-0.5'>Search unpaid sales by name — across every date, not just {fmtDate(date)}</p>
+              <div className='relative mt-2'>
+                <i className='ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm'/>
+                <input type='text' value={outstandingQuery} onChange={e=>setOutstandingQuery(e.target.value)}
+                  placeholder='Search by name owed...'
+                  className='w-full pl-8 pr-3 py-2 text-sm border border-border rounded-lg bg-cream focus:outline-none focus:ring-2 focus:ring-olive'/>
+              </div>
+            </div>
+            {outstandingLoading?(
+              <div className='text-center py-8 text-sm text-gray-400'>Searching...</div>
+            ):outstandingResults.length===0?(
+              <div className='text-center py-8'>
+                <i className='ti ti-circle-check text-2xl text-gray-300'/>
+                <p className='text-sm text-gray-400 mt-2'>{outstandingQuery?`No outstanding payments match "${outstandingQuery}"`:'No outstanding payments — everything is settled'}</p>
+              </div>
+            ):outstandingResults.map(t=>(
+              <div key={t.id} className='px-4 py-3 border-b border-border last:border-0 flex items-center gap-3'>
+                <div className='flex-1 min-w-0'>
+                  <div className='text-sm font-medium text-dg truncate'>{t.debtor_name||'(no name on file)'}</div>
+                  <div className='text-xs text-gray-400'>{new Date(t.created_at).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})} · {(t.items||[]).slice(0,2).map(i=>i.item_name).join(', ')}{(t.items||[]).length>2?'...':''}</div>
+                </div>
+                <div className='text-sm font-semibold text-orange-700 flex-shrink-0'>{formatPeso(t.total)}</div>
+                <button onClick={()=>handleMarkPaidOutstanding(t)} disabled={markingPaidOutstanding===t.id}
+                  className='text-xs font-medium text-green-700 border border-green-300 rounded-lg px-3 py-1.5 hover:bg-green-50 transition-colors disabled:opacity-50 flex-shrink-0'>
+                  <i className='ti ti-cash mr-1'/>{markingPaidOutstanding===t.id?'Marking...':'Mark as Paid'}
+                </button>
               </div>
             ))}
           </div>

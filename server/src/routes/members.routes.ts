@@ -19,6 +19,22 @@ function generateMemberCode(db: ReturnType<typeof getDb>): string {
   return '316-' + String(row.n + 1).padStart(6, '0')
 }
 
+function generatePlayerCode(db: ReturnType<typeof getDb>, branchId: string): string {
+  const row = db.prepare('SELECT COUNT(*) as n FROM customers WHERE branch_id = ?').get(branchId) as { n: number }
+  return '316-P-' + String(row.n + 1).padStart(6, '0')
+}
+
+// Same rule as players.routes.ts: a nickname only has to be unique once APPROVED. Duplicated
+// here (rather than imported) to keep each routes file self-contained, same as
+// generateMemberCode/generatePlayerCode above not being shared either.
+function nicknameTaken(db: ReturnType<typeof getDb>, nickname: string, excludeId?: string): boolean {
+  const row = db.prepare(`
+    SELECT 1 FROM customers
+    WHERE nickname_status = 'approved' AND nickname = ? COLLATE NOCASE AND id != ?
+  `).get(nickname, excludeId ?? '') as unknown
+  return !!row
+}
+
 // Empty query returns every member (used by the Members screen to list everyone).
 memberRoutes.get('/lookup', requireAuth, (req, res) => {
   const db = getDb()
@@ -46,12 +62,28 @@ memberRoutes.post('/', requireAuth, (req, res) => {
   const db = getDb()
   const data = req.body as any
   const now = nowISO()
+  // The New Member form also asks for a nickname (the same free, public-facing nickname
+  // the Players screen uses) — so a nickname typed in here goes through the exact same
+  // request-and-approve flow, and shows on Open Play once an owner/manager approves it,
+  // same as a nickname set from the Players screen.
+  const nickname = data.nickname ? String(data.nickname).trim() : null
   let customerId = data.customer_id
+  if (nickname && nicknameTaken(db, nickname, customerId || '')) {
+    return res.status(400).json({ error: `The nickname "${nickname}" is already taken.` })
+  }
   if (!customerId) {
     customerId = uuid()
     const branch = db.prepare('SELECT id FROM branches LIMIT 1').get() as any
-    db.prepare('INSERT INTO customers (id, branch_id, full_name, contact_number, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(customerId, branch?.id, data.full_name, data.contact_number || null, now, now)
+    db.prepare(`
+      INSERT INTO customers
+        (id, branch_id, full_name, contact_number, created_at, updated_at,
+         nickname, nickname_status, player_code, status, date_registered)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+    `).run(customerId, branch?.id, data.full_name, data.contact_number || null, now, now,
+           nickname, nickname ? 'pending' : 'none', generatePlayerCode(db, branch?.id), now)
+  } else if (nickname) {
+    db.prepare(`UPDATE customers SET nickname = ?, nickname_status = 'pending', updated_at = ? WHERE id = ?`)
+      .run(nickname, now, customerId)
   }
   const id = uuid()
   const startDate = new Date()
