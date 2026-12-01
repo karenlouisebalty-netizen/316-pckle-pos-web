@@ -23,7 +23,8 @@ export function ReservationsScreen(){
   const [selected,setSelected]=useState(null)
   const [error,setError]=useState('')
   const [saving,setSaving]=useState(false)
-  const [form,setForm]=useState({court:'Court 1',date:new Date().toISOString().slice(0,10),startTime:'08:00',duration:'1',bookerName:'',contactNumber:'',notes:'',depositAmount:'0',type:'court_rental'} as any)
+  const [form,setForm]=useState({court:'Court 1',date:new Date().toISOString().slice(0,10),startTime:'08:00',duration:'1',bookerName:'',contactNumber:'',notes:'',depositAmount:'0',type:'court_rental',customerId:null} as any)
+  const [memberMatches,setMemberMatches]=useState([] as any[])
 
   const weekDates=getWeekDates(date)
 
@@ -49,9 +50,23 @@ export function ReservationsScreen(){
 
   function openNew(court?: string, d?: string, startTime?: string){
     setSelected(null)
-    setForm((f:any)=>({...f,court:court||'Court 1',date:d||date,startTime:startTime||'08:00',duration:'1',bookerName:'',contactNumber:'',notes:'',depositAmount:'0',type:'court_rental'}))
+    setForm((f:any)=>({...f,court:court||'Court 1',date:d||date,startTime:startTime||'08:00',duration:'1',bookerName:'',contactNumber:'',notes:'',depositAmount:'0',type:'court_rental',customerId:null}))
+    setMemberMatches([])
     setError('')
     setShowModal(true)
+  }
+
+  // Optionally links a booking to an existing Member (search-as-you-type on Booker Name) —
+  // enough to compute "how many rentals has this member made with us" on the Members
+  // screen. Typing freely (no match picked) behaves exactly as before: just a plain name.
+  async function searchBooker(q: string){
+    setForm((f:any)=>({...f,bookerName:q,customerId:null}))
+    if(q.trim().length<2){setMemberMatches([]);return}
+    try{setMemberMatches(await window.electronAPI.lookupMember(q))}catch{setMemberMatches([])}
+  }
+  function pickMember(m: any){
+    setForm((f:any)=>({...f,bookerName:m.full_name,contactNumber:m.contact_number||f.contactNumber,customerId:m.customer_id}))
+    setMemberMatches([])
   }
 
   async function save(){
@@ -61,6 +76,7 @@ export function ReservationsScreen(){
       const endTime=getEndTime(form.startTime,form.duration)
       await window.electronAPI.createReservation({
         branch_id:session.branch_id,
+        customer_id:form.customerId||undefined,
         court_name:form.court,
         reservation_date:form.date,
         start_time:form.startTime,
@@ -252,7 +268,20 @@ export function ReservationsScreen(){
               </div>
               <div>
                 <label className='text-xs font-medium text-gray-600 mb-1 block'>Booker Name *</label>
-                <input value={form.bookerName} onChange={e=>setForm(f=>({...f,bookerName:e.target.value}))} placeholder='Full name' className='w-full px-3 py-2 rounded-lg border border-border text-sm outline-none focus:border-olive'/>
+                <div className='relative'>
+                  <input value={form.bookerName} onChange={e=>searchBooker(e.target.value)} placeholder='Full name' className='w-full px-3 py-2 rounded-lg border border-border text-sm outline-none focus:border-olive'/>
+                  {memberMatches.length>0&&(
+                    <div className='absolute z-10 left-0 right-0 bg-white border border-border rounded-lg shadow-lg mt-1 max-h-40 overflow-y-auto'>
+                      {memberMatches.map((m:any)=>(
+                        <button key={m.id} onClick={()=>pickMember(m)} className='w-full text-left px-3 py-2 text-xs hover:bg-surface border-b border-border last:border-0'>
+                          <div className='font-medium text-dg'>{m.full_name}</div>
+                          <div className='text-gray-400'>{m.member_code}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {form.customerId&&<div className='text-xs text-olive mt-1 flex items-center gap-1'><i className='ti ti-link text-xs'/>Linked to member profile</div>}
               </div>
               <div>
                 <label className='text-xs font-medium text-gray-600 mb-1 block'>Contact Number</label>

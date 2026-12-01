@@ -288,15 +288,17 @@ export function MembersScreen() {
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Code</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Type</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Benefit</th>
+                <th className="text-center px-4 py-3 text-xs font-medium text-gray-500">Open Plays</th>
+                <th className="text-center px-4 py-3 text-xs font-medium text-gray-500">Rentals</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Expires</th>
                 <th className="text-center px-4 py-3 text-xs font-medium text-gray-500">Status</th>
                 <th className="text-right px-4 py-3 text-xs font-medium text-gray-500">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {loading ? <tr><td colSpan={7} className="text-center py-12 text-gray-400 text-sm">Loading...</td></tr>
+              {loading ? <tr><td colSpan={9} className="text-center py-12 text-gray-400 text-sm">Loading...</td></tr>
               : filtered.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-12 text-gray-400 text-sm">
+                <tr><td colSpan={9} className="text-center py-12 text-gray-400 text-sm">
                   {search ? 'No members found' : 'No members yet — add your first one!'}
                 </td></tr>
               ) : filtered.map((m: any) => (
@@ -315,6 +317,8 @@ export function MembersScreen() {
                   <td className="px-4 py-3 font-mono text-xs text-gray-600">{m.member_code}</td>
                   <td className="px-4 py-3 capitalize text-xs text-gray-600">{m.membership_type}</td>
                   <td className="px-4 py-3 text-xs text-olive font-medium">₱100 off court rental</td>
+                  <td className="px-4 py-3 text-center text-xs text-gray-600">{m.open_play_count ?? 0}</td>
+                  <td className="px-4 py-3 text-center text-xs text-gray-600">{m.rental_count ?? 0}</td>
                   <td className="px-4 py-3 text-xs text-gray-600">{m.expiry_date?.slice(0, 10) || '—'}</td>
                   <td className="px-4 py-3 text-center"><StatusBadge expiryDate={m.expiry_date} isActive={m.is_active} /></td>
                   <td className="px-4 py-3 text-right">

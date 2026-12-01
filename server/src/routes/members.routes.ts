@@ -41,7 +41,8 @@ memberRoutes.get('/lookup', requireAuth, (req, res) => {
   const query = String(req.query.q || '')
   if (!query.trim()) {
     return res.json(db.prepare(`
-      SELECT m.*, c.full_name, c.contact_number, c.profile_picture
+      SELECT m.*, c.full_name, c.contact_number, c.profile_picture,
+        (SELECT COUNT(*) FROM open_play_registrations o WHERE o.customer_id = c.id) AS open_play_count, (SELECT COUNT(*) FROM reservations r WHERE r.customer_id = c.id AND r.status != 'cancelled') AS rental_count
       FROM members m
       JOIN customers c ON c.id = m.customer_id
       ORDER BY m.created_at DESC
@@ -49,7 +50,8 @@ memberRoutes.get('/lookup', requireAuth, (req, res) => {
   }
   const like = `%${query}%`
   res.json(db.prepare(`
-    SELECT m.*, c.full_name, c.contact_number, c.profile_picture
+    SELECT m.*, c.full_name, c.contact_number, c.profile_picture,
+      (SELECT COUNT(*) FROM open_play_registrations o WHERE o.customer_id = c.id) AS open_play_count, (SELECT COUNT(*) FROM reservations r WHERE r.customer_id = c.id AND r.status != 'cancelled') AS rental_count
     FROM members m
     JOIN customers c ON c.id = m.customer_id
     WHERE (m.member_code LIKE ? OR c.full_name LIKE ? OR c.contact_number LIKE ?)
@@ -103,7 +105,7 @@ memberRoutes.post('/', requireAuth, (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
   `).run(id, customerId, memberCode, data.membership_type, format(startDate, 'yyyy-MM-dd'), expiryDate, data.discount_pct || 0, now)
 
-  res.json(db.prepare('SELECT m.*, c.full_name, c.contact_number, c.profile_picture FROM members m JOIN customers c ON c.id = m.customer_id WHERE m.id=?').get(id))
+  res.json(db.prepare(`SELECT m.*, c.full_name, c.contact_number, c.profile_picture, (SELECT COUNT(*) FROM open_play_registrations o WHERE o.customer_id = c.id) AS open_play_count, (SELECT COUNT(*) FROM reservations r WHERE r.customer_id = c.id AND r.status != 'cancelled') AS rental_count FROM members m JOIN customers c ON c.id = m.customer_id WHERE m.id=?`).get(id))
 })
 
 memberRoutes.post('/:id/renew', requireAuth, (req, res) => {
