@@ -157,6 +157,12 @@ export function OpenPlayScreen(){
     setLinkedPlayerNickname(pl.nickname_status==='approved'&&pl.nickname?pl.nickname:null)
     setPlayerMatches([])
   }
+  // Blocks registering the same person twice while they're still active today (waiting,
+  // on a court, or paused) — matched by linked player profile first (covers a nickname
+  // display differing from the typed name), falling back to a plain case-insensitive name
+  // match for anyone not linked to a profile. Once removed (the X button), they're no
+  // longer in `players` at all, so re-adding them is allowed again.
+  const dupPlayer=name.trim()?players.find(p=>(linkedPlayerId&&p.customer_id&&p.customer_id===linkedPlayerId)||p.player_name.trim().toLowerCase()===name.trim().toLowerCase()):null
   const [skill,setSkill]=useState('beginner')
   const [removing,setRemoving]=useState(null)
   // Players a staffer has set aside — excluded from Waiting/suggestions until resumed.
@@ -331,6 +337,7 @@ export function OpenPlayScreen(){
   async function register(){
     if(!name.trim()||!session)return
     if(!allowedSkills.includes(skill))return
+    if(dupPlayer)return
     // Check in under the approved nickname when one's linked, matching the spec's "nicknames
     // shown publicly instead of real names" — everywhere else on this screen just reads
     // whatever player_name comes back here, so this one swap is all that's needed.
@@ -641,7 +648,8 @@ export function OpenPlayScreen(){
                 })}
               </div>
               {!allowedSkills.includes(skill)&&<p className='text-xs text-orange-500 mb-2'>Not allowed in this session</p>}
-              <button onClick={register} disabled={!name.trim()||!allowedSkills.includes(skill)} className='w-full py-2 bg-dg text-white text-sm font-medium rounded-lg disabled:opacity-40'>Add Player</button>
+              {dupPlayer&&<p className='text-xs text-red-500 mb-2'>{dupPlayer.player_name} is already registered today.</p>}
+              <button onClick={register} disabled={!name.trim()||!allowedSkills.includes(skill)||!!dupPlayer} className='w-full py-2 bg-dg text-white text-sm font-medium rounded-lg disabled:opacity-40'>Add Player</button>
             </div>
             <div className='bg-white rounded-xl border border-border p-4'>
               <div className='text-sm font-medium text-dg mb-1 flex items-center justify-between'>
